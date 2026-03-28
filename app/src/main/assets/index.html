@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sai Cottage - Rental Management</title>
+<style>
+  :root {
+    --primary: #1a237e;
+    --primary-light: #3949ab;
+    --accent: #ff6f00;
+    --accent-light: #ffa000;
+    --success: #2e7d32;
+    --danger: #c62828;
+    --warning: #e65100;
+    --bg: #f0f4ff;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --text-muted: #546e7a;
+    --border: #e0e7ff;
+    --shadow: 0 2px 12px rgba(26,35,126,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  
+  /* ── Auth ── */
+  #authScreen { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:24px; background: linear-gradient(135deg,#1a237e 0%,#283593 50%,#3949ab 100%); }
+  .auth-logo { width:80px; height:80px; background:rgba(255,255,255,0.15); border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:36px; margin-bottom:16px; box-shadow:0 4px 20px rgba(0,0,0,0.3); }
+  .auth-title { color:#fff; font-size:24px; font-weight:700; margin-bottom:4px; }
+  .auth-sub { color:rgba(255,255,255,0.7); font-size:13px; margin-bottom:32px; }
+  .auth-card { background:#fff; border-radius:20px; padding:28px 24px; width:100%; max-width:380px; box-shadow:0 8px 32px rgba(0,0,0,0.2); }
+  .auth-card h3 { font-size:18px; color:var(--primary); margin-bottom:20px; text-align:center; }
+  .field { margin-bottom:16px; }
+  .field label { font-size:12px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; display:block; margin-bottom:6px; }
+  .field input, .field select { width:100%; padding:12px 14px; border:1.5px solid var(--border); border-radius:10px; font-size:14px; color:var(--text); outline:none; transition:.2s; background:#fafbff; }
+  .field input:focus, .field select:focus { border-color:var(--primary-light); background:#fff; }
+  .btn { width:100%; padding:13px; border:none; border-radius:12px; font-size:15px; font-weight:700; cursor:pointer; transition:.2s; letter-spacing:.3px; }
+  .btn-primary { background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:#fff; box-shadow:0 4px 16px rgba(26,35,126,0.3); }
+  .btn-primary:active { transform:scale(.97); }
+  .demo-creds { margin-top:16px; background:#f0f4ff; border-radius:10px; padding:12px; font-size:11px; color:var(--text-muted); }
+  .demo-creds b { color:var(--primary); }
+  
+  /* ── App Shell ── */
+  #app { display:none; flex-direction:column; min-height:100vh; }
+  
+  /* ── Header ── */
+  .header { background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:#fff; padding:0; position:sticky; top:0; z-index:100; box-shadow:0 2px 8px rgba(0,0,0,0.2); }
+  .header-top { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; }
+  .header-title { font-size:17px; font-weight:700; }
+  .header-sub { font-size:11px; opacity:.75; margin-top:1px; }
+  .header-right { display:flex; align-items:center; gap:10px; }
+  .badge { background:var(--accent); color:#fff; font-size:10px; font-weight:700; padding:3px 8px; border-radius:20px; text-transform:uppercase; }
+  .icon-btn { background:rgba(255,255,255,0.15); border:none; color:#fff; width:36px; height:36px; border-radius:10px; cursor:pointer; font-size:17px; display:flex; align-items:center; justify-content:center; }
+  
+  /* ── Navigation ── */
+  .nav { display:flex; background:#fff; border-bottom:1px solid var(--border); overflow-x:auto; scrollbar-width:none; }
+  .nav::-webkit-scrollbar { display:none; }
+  .nav-item { flex:1; min-width:64px; padding:10px 4px 8px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; color:var(--text-muted); font-size:10px; font-weight:600; border-bottom:3px solid transparent; transition:.2s; white-space:nowrap; }
+  .nav-item.active { color:var(--primary); border-bottom-color:var(--primary); }
+  .nav-item span:first-child { font-size:20px; }
+  
+  /* ── Content ── */
+  .content { flex:1; padding:16px; }
+  
+  /* ── Cards ── */
+  .card { background:var(--card); border-radius:16px; box-shadow:var(--shadow); margin-bottom:14px; overflow:hidden; }
+  .card-header { padding:14px 16px 10px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .card-header h3 { font-size:14px; font-weight:700; color:var(--primary); }
+  .card-body { padding:14px 16px; }
+  
+  /* ── Stats Grid ── */
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+  .stat-card { background:var(--card); border-radius:16px; padding:16px; box-shadow:var(--shadow); display:flex; flex-direction:column; }
+  .stat-card.full { grid-column:span 2; }
+  .stat-icon { font-size:28px; margin-bottom:8px; }
+  .stat-value { font-size:22px; font-weight:800; color:var(--primary); }
+  .stat-label { font-size:11px; color:var(--text-muted); font-weight:600; margin-top:2px; }
+  .stat-card.green .stat-value { color:var(--success); }
+  .stat-card.orange .stat-value { color:var(--warning); }
+  .stat-card.red .stat-value { color:var(--danger); }
+  
+  /* ── Room List ── */
+  .room-item { display:flex; align-items:center; padding:12px 0; border-bottom:1px solid var(--border); gap:12px; cursor:pointer; }
+  .room-item:last-child { border-bottom:none; }
+  .room-num { width:44px; height:44px; background:var(--bg); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--primary); flex-shrink:0; border:1.5px solid var(--border); }
+  .room-info { flex:1; min-width:0; }
+  .room-name { font-size:14px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .room-mobile { font-size:11px; color:var(--text-muted); margin-top:1px; }
+  .room-amount { text-align:right; flex-shrink:0; }
+  .room-amount .amount { font-size:15px; font-weight:800; }
+  .room-amount .status { font-size:10px; font-weight:700; padding:2px 7px; border-radius:20px; margin-top:3px; display:inline-block; }
+  .status-paid { color:var(--success); background:#e8f5e9; }
+  .status-unpaid { color:var(--danger); background:#ffebee; }
+  .status-partial { color:var(--warning); background:#fff3e0; }
+  
+  /* ── Floor Tabs ── */
+  .floor-tabs { display:flex; gap:8px; margin-bottom:14px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+  .floor-tabs::-webkit-scrollbar { display:none; }
+  .floor-tab { padding:7px 16px; border-radius:20px; font-size:12px; font-weight:700; cursor:pointer; border:2px solid var(--border); background:#fff; color:var(--text-muted); transition:.2s; white-space:nowrap; }
+  .floor-tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  
+  /* ── Search ── */
+  .search-box { display:flex; align-items:center; background:#fff; border:1.5px solid var(--border); border-radius:12px; padding:10px 14px; margin-bottom:14px; gap:10px; }
+  .search-box input { flex:1; border:none; outline:none; font-size:14px; color:var(--text); background:transparent; }
+  .search-box span { color:var(--text-muted); font-size:18px; }
+  
+  /* ── Room Detail Modal ── */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:200; display:flex; align-items:flex-end; justify-content:center; backdrop-filter:blur(4px); }
+  .modal { background:#fff; border-radius:24px 24px 0 0; width:100%; max-width:600px; max-height:90vh; overflow-y:auto; padding:20px; animation:slideUp .3s ease; }
+  @keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+  .modal-handle { width:40px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 16px; }
+  .modal-title { font-size:18px; font-weight:800; color:var(--primary); margin-bottom:4px; }
+  .modal-sub { font-size:12px; color:var(--text-muted); margin-bottom:20px; }
+  .detail-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); }
+  .detail-row:last-child { border-bottom:none; }
+  .detail-label { font-size:13px; color:var(--text-muted); }
+  .detail-value { font-size:14px; font-weight:700; color:var(--text); }
+  .total-row { background:var(--bg); border-radius:12px; padding:14px; display:flex; justify-content:space-between; align-items:center; margin:14px 0; }
+  .total-label { font-size:15px; font-weight:700; color:var(--text); }
+  .total-value { font-size:22px; font-weight:900; color:var(--primary); }
+  .btn-group { display:flex; gap:10px; margin-top:14px; }
+  .btn-sm { flex:1; padding:11px; border:none; border-radius:12px; font-size:13px; font-weight:700; cursor:pointer; transition:.2s; }
+  .btn-success { background:var(--success); color:#fff; }
+  .btn-danger { background:var(--danger); color:#fff; }
+  .btn-outline { background:transparent; color:var(--primary); border:2px solid var(--primary); }
+  .btn-edit { background:var(--accent); color:#fff; }
+  .btn-sm:active { transform:scale(.96); }
+  
+  /* ── Edit Fields ── */
+  .edit-section { margin-top:16px; }
+  .edit-section label { font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:5px; }
+  .edit-section input { width:100%; padding:10px 12px; border:1.5px solid var(--border); border-radius:10px; font-size:14px; margin-bottom:10px; outline:none; }
+  .edit-section input:focus { border-color:var(--primary-light); }
+  
+  /* ── Reports ── */
+  .report-row { display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid var(--border); }
+  .report-row:last-child { border-bottom:none; }
+  .report-name { font-size:13px; font-weight:600; }
+  .report-sub { font-size:11px; color:var(--text-muted); }
+  .report-amount { font-size:15px; font-weight:800; }
+  
+  /* ── Admin Panel ── */
+  .user-card { background:var(--bg); border-radius:12px; padding:14px; margin-bottom:10px; display:flex; align-items:center; gap:12px; }
+  .user-avatar { width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  .ua-admin { background:#e8eaf6; }
+  .ua-manager { background:#e8f5e9; }
+  .ua-user { background:#fff3e0; }
+  .user-info { flex:1; }
+  .user-name { font-size:14px; font-weight:700; }
+  .user-role { font-size:11px; padding:2px 8px; border-radius:10px; font-weight:700; display:inline-block; margin-top:2px; }
+  .role-admin { background:#e8eaf6; color:#3949ab; }
+  .role-manager { background:#e8f5e9; color:#2e7d32; }
+  .role-user { background:#fff3e0; color:#e65100; }
+  
+  /* ── Toast ── */
+  .toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px); background:#323232; color:#fff; padding:11px 20px; border-radius:20px; font-size:13px; font-weight:600; opacity:0; transition:.3s; z-index:500; white-space:nowrap; pointer-events:none; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  
+  /* ── FAB ── */
+  .fab { position:fixed; bottom:80px; right:20px; width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent-light)); color:#fff; font-size:26px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 20px rgba(255,111,0,.4); cursor:pointer; border:none; z-index:99; }
+  
+  /* ── Page sections ── */
+  .page { display:none; }
+  .page.active { display:block; }
+  
+  /* ── Summary bar ── */
+  .summary-bar { display:flex; background:var(--primary); color:#fff; border-radius:14px; overflow:hidden; margin-bottom:16px; }
+  .sum-item { flex:1; padding:12px 10px; text-align:center; }
+  .sum-item + .sum-item { border-left:1px solid rgba(255,255,255,0.2); }
+  .sum-value { font-size:16px; font-weight:800; }
+  .sum-label { font-size:10px; opacity:.75; margin-top:2px; }
+  
+  /* ── Toggle ── */
+  .toggle-wrap { display:flex; align-items:center; gap:10px; }
+  .toggle { position:relative; width:44px; height:24px; }
+  .toggle input { opacity:0; width:0; height:0; }
+  .slider { position:absolute; inset:0; background:#ccc; border-radius:24px; cursor:pointer; transition:.3s; }
+  .slider:before { content:''; position:absolute; width:18px; height:18px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.3s; }
+  input:checked + .slider { background:var(--success); }
+  input:checked + .slider:before { transform:translateX(20px); }
+
+  /* history */
+  .hist-item { padding:8px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+  .hist-item:last-child { border-bottom:none; }
+  .hist-date { font-size:12px; color:var(--text-muted); }
+  .hist-amt { font-size:13px; font-weight:700; }
+  .hist-paid { color:var(--success); }
+  .hist-unpaid { color:var(--danger); }
+
+  .section-title { font-size:13px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:.8px; margin:18px 0 10px; }
+  
+  .empty-state { text-align:center; padding:40px 20px; color:var(--text-muted); }
+  .empty-state .icon { font-size:48px; margin-bottom:12px; }
+  .empty-state p { font-size:14px; }
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="authScreen">
+  <div class="auth-logo">🏠</div>
+  <div class="auth-title">Sai Cottage</div>
+  <div class="auth-sub">साई कॉटेज • Rental Management System</div>
+  <div class="auth-card">
+    <h3>Welcome Back 👋</h3>
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="Enter username" value="admin">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Enter password" value="admin123">
+    </div>
+    <div class="field">
+      <label>Login As</label>
+      <select id="loginRole">
+        <option value="admin">Admin</option>
+        <option value="manager">Manager</option>
+        <option value="user">User (Tenant)</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()">Sign In →</button>
+    <div class="demo-creds">
+      <b>Demo Credentials:</b><br>
+      Admin: admin / admin123 &nbsp;|&nbsp; Manager: manager / mgr123<br>
+      User: user / user123
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header-title" id="headerTitle">Sai Cottage</div>
+        <div class="header-sub" id="headerSub">Balda, Pardi, Valsad</div>
+      </div>
+      <div class="header-right">
+        <span class="badge" id="roleBadge">Admin</span>
+        <button class="icon-btn" onclick="doLogout()" title="Logout">🚪</button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="nav" id="mainNav"></div>
+  
+  <div class="content" id="mainContent"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ────────────────────────────────────────────
+// DATA
+// ────────────────────────────────────────────
+const INIT_ROOMS = [
+  // Ground Floor
+  {id:'1',floor:'Ground',num:'1',name:'Chainsingh',mobile:'9033245958',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'2',floor:'Ground',num:'2',name:'(Vacant)',mobile:'',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'3',floor:'Ground',num:'3',name:'Virendra Kumar',mobile:'9033728963',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'4',floor:'Ground',num:'4',name:'Sumit Kumar',mobile:'7061117858',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'5',floor:'Ground',num:'5',name:'Rahul Kumar',mobile:'9717112862',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'6',floor:'Ground',num:'6',name:'Tarun Kumar',mobile:'9162091578',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'7',floor:'Ground',num:'7',name:'Mohit (Pacific Ltd)',mobile:'9425989507',rent:3500,water:500,extra:200,extraLabel:'Baki'},
+  {id:'8',floor:'Ground',num:'8',name:'Shivam Yadav',mobile:'9305786925',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'9',floor:'Ground',num:'9',name:'Gansiyam/Vivek/Mayank/Hiren',mobile:'9120193614',rent:3500,water:500,extra:200,extraLabel:'Baki'},
+  {id:'10',floor:'Ground',num:'10',name:'Ranjet Purohit',mobile:'7359336332',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'11',floor:'Ground',num:'11',name:'Anvar',mobile:'6392843846',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'12',floor:'Ground',num:'12',name:'Deepak',mobile:'7693978823',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'13',floor:'Ground',num:'13',name:'Nilesh Bindra',mobile:'9714369211',rent:3500,water:500,extra:4200,extraLabel:'Baki'},
+  {id:'14',floor:'Ground',num:'14',name:'Rajive Singh',mobile:'9773151157',rent:3500,water:500,extra:0,extraLabel:''},
+  // 1st Floor
+  {id:'101',floor:'1st',num:'101',name:'Monaj Patil',mobile:'9316957326',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'102',floor:'1st',num:'102',name:'Suman Kumar',mobile:'9265221989',rent:3500,water:500,extra:4200,extraLabel:'Baki'},
+  {id:'103',floor:'1st',num:'103',name:'Rahul Gamit',mobile:'6354493526',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'104',floor:'1st',num:'104',name:'Rajan/Umakat (KrishnaCopper)',mobile:'9341905876',rent:3500,water:500,extra:200,extraLabel:'Baki'},
+  {id:'105',floor:'1st',num:'105',name:'Ajay Varma',mobile:'9755000820',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'106',floor:'1st',num:'106',name:'Sanju (Geetanjali)',mobile:'8511496658',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'107',floor:'1st',num:'107',name:'Prakash Suryavanshi RealPlastic',mobile:'7284862826',rent:3500,water:500,extra:200,extraLabel:'Baki'},
+  {id:'108',floor:'1st',num:'108',name:'Manish – 4 Extra',mobile:'7061683665',rent:3500,water:500,extra:3200,extraLabel:'Extra'},
+  {id:'109',floor:'1st',num:'109',name:'Udal Bhai',mobile:'9081274475',rent:3500,water:500,extra:2800,extraLabel:'Baki'},
+  {id:'110',floor:'1st',num:'110',name:'Ram Surat / Madhusudam',mobile:'7383740035',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'111',floor:'1st',num:'111',name:'Avinash Nikam',mobile:'7420904483',rent:3500,water:500,extra:4000,extraLabel:'Baki'},
+  {id:'112',floor:'1st',num:'112',name:'Haricharan Ram',mobile:'9638274254',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'113',floor:'1st',num:'113',name:'Ajit Samanta',mobile:'9157682364',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'114',floor:'1st',num:'114',name:'Ajit Kumar Mandal',mobile:'8000737821',rent:3500,water:500,extra:0,extraLabel:''},
+  // 2nd Floor
+  {id:'201',floor:'2nd',num:'201',name:'Shiv Prasad',mobile:'8200741562',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'202',floor:'2nd',num:'202',name:'Saroj/Puran Chandan/Shubham',mobile:'7041952528',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'203',floor:'2nd',num:'203',name:'Gouran',mobile:'7041222648',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'204',floor:'2nd',num:'204',name:'Shivlal',mobile:'8487853198',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'205',floor:'2nd',num:'205',name:'Anirudh Prasad',mobile:'9714332565',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'206',floor:'2nd',num:'206',name:'Rohit / Gautam / Gavind',mobile:'9023031776',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'207',floor:'2nd',num:'207',name:'Lovekhush',mobile:'9764391164',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'208',floor:'2nd',num:'208',name:'Shashi Kumar',mobile:'7393890265',rent:3500,water:500,extra:4000,extraLabel:'Baki'},
+  {id:'209',floor:'2nd',num:'209',name:'Raju Barik',mobile:'6371430848',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'210',floor:'2nd',num:'210',name:'Sanju / Sunil (Scorpio)',mobile:'8168319504',rent:3500,water:500,extra:200,extraLabel:'Baki'},
+  {id:'211',floor:'2nd',num:'211',name:'Abhinandan',mobile:'7860491153',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'212',floor:'2nd',num:'212',name:'Aftafkhan - 6',mobile:'8009389754',rent:3500,water:500,extra:5400,extraLabel:'Extra+Baki'},
+  {id:'213',floor:'2nd',num:'213',name:'Aniljana',mobile:'9348057185',rent:3500,water:500,extra:0,extraLabel:''},
+  {id:'214',floor:'2nd',num:'214',name:'Akaram Ansari',mobile:'740596462',rent:3500,water:500,extra:200,extraLabel:'Extra'},
+  // 3rd Floor
+  {id:'301',floor:'3rd',num:'301',name:'Rakesh/Ram/Keshan/Ashok',mobile:'8827001112',rent:2600,water:500,extra:0,extraLabel:''},
+  {id:'302',floor:'3rd',num:'302',name:'Tersing',mobile:'8238423405',rent:2600,water:500,extra:0,extraLabel:''},
+  {id:'303',floor:'3rd',num:'303',name:'Chanchal',mobile:'8295791370',rent:2600,water:500,extra:0,extraLabel:''},
+  {id:'304',floor:'3rd',num:'304',name:'Dipak Chaudhary/Vishal',mobile:'9054492231',rent:2600,water:500,extra:0,extraLabel:''},
+  {id:'305',floor:'3rd',num:'305',name:'Ram Jivan',mobile:'9315506181',rent:2600,water:500,extra:0,extraLabel:''},
+  {id:'306',floor:'3rd',num:'306',name:'Pintu',mobile:'9046906834',rent:2600,water:500,extra:0,extraLabel:''},
+  {id:'307',floor:'3rd',num:'307',name:'Raj/Karuraj/Binrandar realPlastic',mobile:'7479644584',rent:2600,water:500,extra:0,extraLabel:''},
+  {id:'308',floor:'3rd',num:'308',name:'Umash Prajapati',mobile:'8154965383',rent:2600,water:500,extra:0,extraLabel:''},
+  {id:'309',floor:'3rd',num:'309',name:'Laxman Ray',mobile:'7575056339',rent:2600,water:500,extra:0,extraLabel:''},
+  {id:'310',floor:'3rd',num:'310',name:'Ramesh/Ramcharan/Ramdayal Yadav',mobile:'',rent:2600,water:500,extra:0,extraLabel:''},
+  {id:'311',floor:'3rd',num:'311',name:'Altaru',mobile:'9005657253',rent:2600,water:500,extra:1000,extraLabel:'Extra'},
+  {id:'312',floor:'3rd',num:'312',name:'Rameshvar Pandit',mobile:'9054870177',rent:2600,water:500,extra:3100,extraLabel:'Baki'},
+  {id:'313',floor:'3rd',num:'313',name:'Arvid Kumar',mobile:'7858903651',rent:2600,water:500,extra:0,extraLabel:''},
+  {id:'314',floor:'3rd',num:'314',name:'Ramashi Pal / Rajesh Panday',mobile:'9879152127',rent:2600,water:500,extra:0,extraLabel:''},
+];
+
+const INIT_USERS = [
+  {id:'u1',username:'admin',password:'admin123',role:'admin',name:'Admin User'},
+  {id:'u2',username:'manager',password:'mgr123',role:'manager',name:'Property Manager'},
+  {id:'u3',username:'user',password:'user123',role:'user',name:'Tenant View'},
+];
+
+// ────────────────────────────────────────────
+// STATE
+// ────────────────────────────────────────────
+let state = {
+  user: null,
+  rooms: [],
+  users: [],
+  payments: {}, // roomId -> [{month, paid, amount, date}]
+  activeTab: 'dashboard',
+  activeFloor: 'All',
+  searchQ: '',
+  selectedRoom: null,
+  editMode: false,
+  currentMonth: 'Jan 2026',
+};
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('saiCottageState');
+    if (s) {
+      const parsed = JSON.parse(s);
+      state.rooms = parsed.rooms || INIT_ROOMS;
+      state.users = parsed.users || INIT_USERS;
+      state.payments = parsed.payments || initPayments(INIT_ROOMS);
+    } else {
+      state.rooms = JSON.parse(JSON.stringify(INIT_ROOMS));
+      state.users = JSON.parse(JSON.stringify(INIT_USERS));
+      state.payments = initPayments(state.rooms);
+    }
+  } catch(e) {
+    state.rooms = JSON.parse(JSON.stringify(INIT_ROOMS));
+    state.users = JSON.parse(JSON.stringify(INIT_USERS));
+    state.payments = initPayments(state.rooms);
+  }
+}
+
+function initPayments(rooms) {
+  const p = {};
+  rooms.forEach(r => {
+    p[r.id] = [{month:'Jan 2026', paid: false, amount: roomTotal(r), date: null}];
+  });
+  return p;
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('saiCottageState', JSON.stringify({
+      rooms: state.rooms,
+      users: state.users,
+      payments: state.payments,
+    }));
+  } catch(e) {}
+}
+
+function roomTotal(r) {
+  return r.rent + r.water + r.extra;
+}
+
+function getPayment(roomId) {
+  if (!state.payments[roomId]) {
+    state.payments[roomId] = [{month: state.currentMonth, paid: false, amount: roomTotal(getRoomById(roomId)), date: null}];
+  }
+  const hist = state.payments[roomId];
+  let cur = hist.find(h => h.month === state.currentMonth);
+  if (!cur) {
+    cur = {month: state.currentMonth, paid: false, amount: roomTotal(getRoomById(roomId)), date: null};
+    hist.push(cur);
+  }
+  return cur;
+}
+
+function getRoomById(id) {
+  return state.rooms.find(r => r.id === id);
+}
+
+// ────────────────────────────────────────────
+// AUTH
+// ────────────────────────────────────────────
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  const r = document.getElementById('loginRole').value;
+  const found = state.users.find(x => x.username === u && x.password === p && x.role === r);
+  if (!found) { showToast('❌ Invalid credentials'); return; }
+  state.user = found;
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('roleBadge').textContent = found.role.charAt(0).toUpperCase()+found.role.slice(1);
+  document.getElementById('headerSub').textContent = found.name + ' • Balda, Pardi, Valsad';
+  buildNav();
+  renderTab('dashboard');
+}
+
+function doLogout() {
+  state.user = null;
+  document.getElementById('authScreen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+// ────────────────────────────────────────────
+// NAV
+// ────────────────────────────────────────────
+function buildNav() {
+  const role = state.user.role;
+  const tabs = [
+    {id:'dashboard', icon:'📊', label:'Dashboard'},
+    {id:'rooms', icon:'🚪', label:'Rooms'},
+    {id:'payments', icon:'💰', label:'Payments'},
+  ];
+  if (role !== 'user') tabs.push({id:'reports', icon:'📈', label:'Reports'});
+  if (role === 'admin') tabs.push({id:'admin', icon:'⚙️', label:'Admin'});
+
+  document.getElementById('mainNav').innerHTML = tabs.map(t =>
+    `<div class="nav-item${state.activeTab===t.id?' active':''}" onclick="renderTab('${t.id}')">
+      <span>${t.icon}</span><span>${t.label}</span>
+    </div>`
+  ).join('');
+}
+
+function renderTab(tab) {
+  state.activeTab = tab;
+  buildNav();
+  const c = document.getElementById('mainContent');
+  if (tab === 'dashboard') c.innerHTML = renderDashboard();
+  else if (tab === 'rooms') c.innerHTML = renderRooms();
+  else if (tab === 'payments') c.innerHTML = renderPayments();
+  else if (tab === 'reports') c.innerHTML = renderReports();
+  else if (tab === 'admin') c.innerHTML = renderAdmin();
+}
+
+// ────────────────────────────────────────────
+// DASHBOARD
+// ────────────────────────────────────────────
+function renderDashboard() {
+  const rooms = state.rooms;
+  const total = rooms.length;
+  const occupied = rooms.filter(r => r.name !== '(Vacant)').length;
+  const totalRent = rooms.reduce((s,r) => s + roomTotal(r), 0);
+  const paidRooms = rooms.filter(r => getPayment(r.id).paid);
+  const collected = paidRooms.reduce((s,r) => s + roomTotal(r), 0);
+  const pending = totalRent - collected;
+  const pendingRooms = rooms.filter(r => !getPayment(r.id).paid && r.name !== '(Vacant)');
+  const extraTotal = rooms.reduce((s,r) => s + r.extra, 0);
+
+  return `
+  <div class="section-title">📅 ${state.currentMonth} Overview</div>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">🏠</div>
+      <div class="stat-value">${occupied}/${total}</div>
+      <div class="stat-label">Rooms Occupied</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value">${paidRooms.length}</div>
+      <div class="stat-label">Paid This Month</div>
+    </div>
+    <div class="stat-card full green">
+      <div class="stat-icon">💵</div>
+      <div class="stat-value">₹${collected.toLocaleString('en-IN')}</div>
+      <div class="stat-label">Total Collected</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-icon">⏳</div>
+      <div class="stat-value">${pendingRooms.length}</div>
+      <div class="stat-label">Pending Rooms</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-icon">💸</div>
+      <div class="stat-value">₹${pending.toLocaleString('en-IN')}</div>
+      <div class="stat-label">Pending Amount</div>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="sum-item"><div class="sum-value">₹${totalRent.toLocaleString('en-IN')}</div><div class="sum-label">Total Rent</div></div>
+    <div class="sum-item"><div class="sum-value">₹${extraTotal.toLocaleString('en-IN')}</div><div class="sum-label">Extra/Baki</div></div>
+    <div class="sum-item"><div class="sum-value">${Math.round(collected/totalRent*100)}%</div><div class="sum-label">Collected</div></div>
+  </div>
+
+  ${pendingRooms.length > 0 ? `
+  <div class="section-title">⚠️ Pending Payments</div>
+  <div class="card">
+    <div class="card-body">
+      ${pendingRooms.slice(0,6).map(r => `
+      <div class="room-item" onclick="openRoom('${r.id}')">
+        <div class="room-num">${r.num}</div>
+        <div class="room-info">
+          <div class="room-name">${r.name}</div>
+          <div class="room-mobile">${r.floor} Floor ${r.mobile ? '• '+r.mobile : ''}</div>
+        </div>
+        <div class="room-amount">
+          <div class="amount" style="color:var(--danger)">₹${roomTotal(r).toLocaleString('en-IN')}</div>
+          <div class="status status-unpaid">Unpaid</div>
+        </div>
+      </div>`).join('')}
+      ${pendingRooms.length > 6 ? `<div style="text-align:center;padding:8px;font-size:12px;color:var(--primary);font-weight:700;cursor:pointer" onclick="renderTab('rooms')">View all ${pendingRooms.length} pending →</div>` : ''}
+    </div>
+  </div>` : `<div class="card"><div class="card-body"><div class="empty-state"><div class="icon">🎉</div><p>All rooms have paid this month!</p></div></div></div>`}
+  `;
+}
+
+// ────────────────────────────────────────────
+// ROOMS
+// ────────────────────────────────────────────
+function renderRooms() {
+  const floors = ['All','Ground','1st','2nd','3rd'];
+  const q = state.searchQ.toLowerCase();
+  let filtered = state.rooms.filter(r => {
+    const floorOk = state.activeFloor === 'All' || r.floor === state.activeFloor;
+    const searchOk = !q || r.name.toLowerCase().includes(q) || r.num.includes(q) || r.mobile.includes(q);
+    return floorOk && searchOk;
+  });
+
+  return `
+  <div class="search-box">
+    <span>🔍</span>
+    <input type="text" placeholder="Search name, room, mobile..." value="${state.searchQ}"
+      oninput="state.searchQ=this.value; document.getElementById('roomList').innerHTML=renderRoomList()">
+  </div>
+  <div class="floor-tabs">
+    ${floors.map(f => `<div class="floor-tab${state.activeFloor===f?' active':''}" onclick="state.activeFloor='${f}';state.searchQ='';document.getElementById('mainContent').innerHTML=renderRooms()">${f==='All'?'All Floors':f+' Floor'}</div>`).join('')}
+  </div>
+  <div id="roomList">${renderRoomListInner(filtered)}</div>
+  `;
+}
+
+function renderRoomList() {
+  const q = state.searchQ.toLowerCase();
+  const filtered = state.rooms.filter(r => {
+    const floorOk = state.activeFloor === 'All' || r.floor === state.activeFloor;
+    const searchOk = !q || r.name.toLowerCase().includes(q) || r.num.includes(q) || r.mobile.includes(q);
+    return floorOk && searchOk;
+  });
+  return renderRoomListInner(filtered);
+}
+
+function renderRoomListInner(rooms) {
+  if (!rooms.length) return `<div class="empty-state"><div class="icon">🔍</div><p>No rooms found</p></div>`;
+  const grouped = {};
+  rooms.forEach(r => {
+    if (!grouped[r.floor]) grouped[r.floor] = [];
+    grouped[r.floor].push(r);
+  });
+  let html = '';
+  for (const floor of ['Ground','1st','2nd','3rd']) {
+    if (!grouped[floor]) continue;
+    html += `<div class="section-title">${floor === 'Ground' ? 'Ground' : floor} Floor (${grouped[floor].length} rooms)</div>`;
+    html += `<div class="card"><div class="card-body">`;
+    html += grouped[floor].map(r => {
+      const pay = getPayment(r.id);
+      const total = roomTotal(r);
+      const statusClass = pay.paid ? 'status-paid' : (r.extra > 0 ? 'status-partial' : 'status-unpaid');
+      const statusText = pay.paid ? 'Paid' : 'Unpaid';
+      return `<div class="room-item" onclick="openRoom('${r.id}')">
+        <div class="room-num">${r.num}</div>
+        <div class="room-info">
+          <div class="room-name">${r.name}</div>
+          <div class="room-mobile">${r.mobile || '—'}</div>
+        </div>
+        <div class="room-amount">
+          <div class="amount" style="color:${pay.paid?'var(--success)':'var(--danger)'}">₹${total.toLocaleString('en-IN')}</div>
+          <div class="status ${statusClass}">${statusText}</div>
+        </div>
+      </div>`;
+    }).join('');
+    html += `</div></div>`;
+  }
+  return html;
+}
+
+// ────────────────────────────────────────────
+// PAYMENTS
+// ────────────────────────────────────────────
+function renderPayments() {
+  const unpaid = state.rooms.filter(r => !getPayment(r.id).paid && r.name !== '(Vacant)');
+  const paid = state.rooms.filter(r => getPayment(r.id).paid);
+  const role = state.user.role;
+
+  return `
+  <div class="section-title">💰 Payment Status — ${state.currentMonth}</div>
+  <div class="stats-grid">
+    <div class="stat-card green">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value">${paid.length}</div>
+      <div class="stat-label">Paid</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-icon">❌</div>
+      <div class="stat-value">${unpaid.length}</div>
+      <div class="stat-label">Unpaid</div>
+    </div>
+  </div>
+
+  ${unpaid.length > 0 ? `
+  <div class="section-title">❌ Unpaid Rooms</div>
+  <div class="card"><div class="card-body">
+    ${unpaid.map(r => `
+    <div class="room-item" onclick="openRoom('${r.id}')">
+      <div class="room-num">${r.num}</div>
+      <div class="room-info">
+        <div class="room-name">${r.name}</div>
+        <div class="room-mobile">${r.floor} Floor</div>
+      </div>
+      <div class="room-amount">
+        <div class="amount" style="color:var(--danger)">₹${roomTotal(r).toLocaleString('en-IN')}</div>
+        ${role !== 'user' ? `<button class="btn-sm btn-success" style="margin-top:4px;padding:5px 10px;font-size:11px" onclick="event.stopPropagation();markPaid('${r.id}',true)">Mark Paid</button>` : `<div class="status status-unpaid">Unpaid</div>`}
+      </div>
+    </div>`).join('')}
+  </div></div>` : ''}
+
+  ${paid.length > 0 ? `
+  <div class="section-title">✅ Paid Rooms</div>
+  <div class="card"><div class="card-body">
+    ${paid.map(r => `
+    <div class="room-item" onclick="openRoom('${r.id}')">
+      <div class="room-num">${r.num}</div>
+      <div class="room-info">
+        <div class="room-name">${r.name}</div>
+        <div class="room-mobile">${getPayment(r.id).date || ''}</div>
+      </div>
+      <div class="room-amount">
+        <div class="amount" style="color:var(--success)">₹${roomTotal(r).toLocaleString('en-IN')}</div>
+        ${role !== 'user' ? `<button class="btn-sm btn-danger" style="margin-top:4px;padding:5px 10px;font-size:11px" onclick="event.stopPropagation();markPaid('${r.id}',false)">Unmark</button>` : `<div class="status status-paid">Paid</div>`}
+      </div>
+    </div>`).join('')}
+  </div></div>` : ''}
+  `;
+}
+
+function markPaid(roomId, paid) {
+  const p = getPayment(roomId);
+  p.paid = paid;
+  p.date = paid ? new Date().toLocaleDateString('en-IN') : null;
+  saveState();
+  renderTab(state.activeTab);
+  showToast(paid ? '✅ Marked as Paid' : '🔄 Marked as Unpaid');
+}
+
+// ────────────────────────────────────────────
+// REPORTS
+// ────────────────────────────────────────────
+function renderReports() {
+  const rooms = state.rooms;
+  const byFloor = {};
+  ['Ground','1st','2nd','3rd'].forEach(f => {
+    const fr = rooms.filter(r => r.floor === f);
+    const totalRent = fr.reduce((s,r) => s+roomTotal(r), 0);
+    const collected = fr.filter(r => getPayment(r.id).paid).reduce((s,r) => s+roomTotal(r), 0);
+    byFloor[f] = {total: totalRent, collected, pending: totalRent-collected, count: fr.length, paidCount: fr.filter(r=>getPayment(r.id).paid).length};
+  });
+  const grandTotal = rooms.reduce((s,r) => s+roomTotal(r), 0);
+  const grandCollected = rooms.filter(r=>getPayment(r.id).paid).reduce((s,r) => s+roomTotal(r), 0);
+
+  return `
+  <div class="section-title">📈 Monthly Report — ${state.currentMonth}</div>
+  <div class="card">
+    <div class="card-header"><h3>Floor-wise Summary</h3></div>
+    <div class="card-body">
+      ${['Ground','1st','2nd','3rd'].map(f => `
+      <div class="report-row">
+        <div>
+          <div class="report-name">${f} Floor</div>
+          <div class="report-sub">${byFloor[f].paidCount}/${byFloor[f].count} paid • Pending: ₹${byFloor[f].pending.toLocaleString('en-IN')}</div>
+        </div>
+        <div class="report-amount" style="color:var(--success)">₹${byFloor[f].collected.toLocaleString('en-IN')}</div>
+      </div>`).join('')}
+      <div style="background:var(--primary);color:#fff;border-radius:12px;padding:14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-weight:700;font-size:15px">Grand Total</div><div style="font-size:11px;opacity:.8">All ${rooms.length} rooms</div></div>
+        <div style="text-align:right"><div style="font-size:20px;font-weight:900">₹${grandCollected.toLocaleString('en-IN')}</div><div style="font-size:11px;opacity:.8">of ₹${grandTotal.toLocaleString('en-IN')}</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">💎 Extra/Pending Charges</div>
+  <div class="card"><div class="card-body">
+    ${rooms.filter(r=>r.extra>0).map(r => `
+    <div class="report-row">
+      <div>
+        <div class="report-name">Room ${r.num} — ${r.name.split('/')[0].trim()}</div>
+        <div class="report-sub">${r.extraLabel || 'Extra'} charge</div>
+      </div>
+      <div class="report-amount" style="color:var(--warning)">₹${r.extra.toLocaleString('en-IN')}</div>
+    </div>`).join('')}
+  </div></div>
+  `;
+}
+
+// ────────────────────────────────────────────
+// ADMIN
+// ────────────────────────────────────────────
+function renderAdmin() {
+  return `
+  <div class="section-title">⚙️ Admin Panel</div>
+  <div class="card">
+    <div class="card-header"><h3>👥 User Management</h3></div>
+    <div class="card-body">
+      ${state.users.map(u => `
+      <div class="user-card">
+        <div class="user-avatar ua-${u.role}">${u.role==='admin'?'👑':u.role==='manager'?'🔑':'👤'}</div>
+        <div class="user-info">
+          <div class="user-name">${u.name}</div>
+          <div><span class="user-role role-${u.role}">${u.role.toUpperCase()}</span></div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:3px">@${u.username}</div>
+        </div>
+        ${u.id !== state.user.id ? `<button class="btn-sm btn-outline" style="max-width:80px;font-size:11px" onclick="resetPwd('${u.id}')">Reset Pwd</button>` : '<span style="font-size:11px;color:var(--success)">You</span>'}
+      </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="section-title">🏠 Property Info</div>
+  <div class="card"><div class="card-body">
+    <div class="detail-row"><span class="detail-label">Property Name</span><span class="detail-value">Sai Cottage</span></div>
+    <div class="detail-row"><span class="detail-label">Village</span><span class="detail-value">Balda</span></div>
+    <div class="detail-row"><span class="detail-label">Taluka</span><span class="detail-value">Pardi</span></div>
+    <div class="detail-row"><span class="detail-label">District</span><span class="detail-value">Valsad</span></div>
+    <div class="detail-row"><span class="detail-label">Total Rooms</span><span class="detail-value">${state.rooms.length}</span></div>
+    <div class="detail-row"><span class="detail-label">Current Month</span><span class="detail-value">${state.currentMonth}</span></div>
+  </div></div>
+
+  <div class="section-title">🔄 Data Management</div>
+  <div class="card"><div class="card-body">
+    <button class="btn btn-primary" style="margin-bottom:10px" onclick="resetAllPayments()">🔄 Reset Month (New Month)</button>
+    <button class="btn" style="background:var(--danger);color:#fff" onclick="confirmReset()">⚠️ Reset All Data</button>
+  </div></div>
+  `;
+}
+
+function resetPwd(uid) {
+  const u = state.users.find(x => x.id === uid);
+  const newPwd = prompt(`Reset password for ${u.name}:`, '');
+  if (newPwd && newPwd.trim()) {
+    u.password = newPwd.trim();
+    saveState();
+    showToast('✅ Password updated');
+  }
+}
+
+function resetAllPayments() {
+  const month = prompt('Enter new month (e.g. Feb 2026):', '');
+  if (!month) return;
+  state.currentMonth = month;
+  state.rooms.forEach(r => {
+    if (!state.payments[r.id]) state.payments[r.id] = [];
+    state.payments[r.id].push({month, paid: false, amount: roomTotal(r), date: null});
+  });
+  saveState();
+  showToast('✅ New month started: ' + month);
+  renderTab('admin');
+}
+
+function confirmReset() {
+  if (confirm('This will reset ALL data to original. Continue?')) {
+    localStorage.removeItem('saiCottageState');
+    location.reload();
+  }
+}
+
+// ────────────────────────────────────────────
+// ROOM MODAL
+// ────────────────────────────────────────────
+function openRoom(id) {
+  state.selectedRoom = id;
+  state.editMode = false;
+  showModal();
+}
+
+function showModal() {
+  const id = state.selectedRoom;
+  const r = getRoomById(id);
+  const pay = getPayment(id);
+  const total = roomTotal(r);
+  const role = state.user.role;
+  const canEdit = role === 'admin' || role === 'manager';
+  const hist = (state.payments[id] || []).filter(h => h.month !== state.currentMonth).slice(-5).reverse();
+
+  const existing = document.getElementById('modalOverlay');
+  if (existing) existing.remove();
+
+  const div = document.createElement('div');
+  div.className = 'modal-overlay';
+  div.id = 'modalOverlay';
+  div.onclick = (e) => { if (e.target === div) div.remove(); };
+  div.innerHTML = `
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div class="modal-title">Room ${r.num}</div>
+        <div class="modal-sub">${r.floor} Floor • ${r.mobile || 'No mobile'}</div>
+      </div>
+      <span class="status ${pay.paid?'status-paid':'status-unpaid'}" style="font-size:12px;padding:4px 10px">${pay.paid?'✅ Paid':'❌ Unpaid'}</span>
+    </div>
+
+    ${state.editMode && canEdit ? `
+    <div class="edit-section">
+      <label>Tenant Name</label>
+      <input type="text" id="editName" value="${r.name}">
+      <label>Mobile</label>
+      <input type="tel" id="editMobile" value="${r.mobile}">
+      <label>Rent (₹)</label>
+      <input type="number" id="editRent" value="${r.rent}">
+      <label>Water Charge (₹)</label>
+      <input type="number" id="editWater" value="${r.water}">
+      <label>Extra/Baki Amount (₹)</label>
+      <input type="number" id="editExtra" value="${r.extra}">
+      <label>Extra Label (Baki/Extra)</label>
+      <input type="text" id="editExtraLabel" value="${r.extraLabel}">
+      <div class="btn-group">
+        <button class="btn-sm btn-success" onclick="saveEdit('${id}')">💾 Save</button>
+        <button class="btn-sm btn-outline" onclick="state.editMode=false;showModal()">✕ Cancel</button>
+      </div>
+    </div>
+    ` : `
+    <div class="detail-row"><span class="detail-label">Tenant</span><span class="detail-value">${r.name}</span></div>
+    <div class="detail-row"><span class="detail-label">Mobile</span><span class="detail-value">${r.mobile || '—'}</span></div>
+    <div class="detail-row"><span class="detail-label">Base Rent</span><span class="detail-value">₹${r.rent.toLocaleString('en-IN')}</span></div>
+    <div class="detail-row"><span class="detail-label">Water Charge</span><span class="detail-value">₹${r.water.toLocaleString('en-IN')}</span></div>
+    ${r.extra > 0 ? `<div class="detail-row"><span class="detail-label">${r.extraLabel||'Extra'}</span><span class="detail-value" style="color:var(--warning)">₹${r.extra.toLocaleString('en-IN')}</span></div>` : ''}
+
+    <div class="total-row">
+      <span class="total-label">Total Due</span>
+      <span class="total-value">₹${total.toLocaleString('en-IN')}</span>
+    </div>
+
+    ${canEdit ? `
+    <div class="btn-group">
+      ${pay.paid
+        ? `<button class="btn-sm btn-danger" onclick="markPaidModal('${id}',false)">❌ Mark Unpaid</button>`
+        : `<button class="btn-sm btn-success" onclick="markPaidModal('${id}',true)">✅ Mark Paid</button>`
+      }
+      <button class="btn-sm btn-edit" onclick="state.editMode=true;showModal()">✏️ Edit</button>
+    </div>` : ''}
+
+    ${hist.length > 0 ? `
+    <div class="section-title" style="margin-top:16px">📋 Payment History</div>
+    ${hist.map(h => `
+    <div class="hist-item">
+      <div>
+        <div class="hist-date">${h.month}</div>
+      </div>
+      <div class="hist-amt ${h.paid?'hist-paid':'hist-unpaid'}">
+        ${h.paid?'✅':'❌'} ₹${(h.amount||total).toLocaleString('en-IN')}
+      </div>
+    </div>`).join('')}` : ''}
+    `}
+  </div>`;
+
+  document.body.appendChild(div);
+}
+
+function markPaidModal(id, paid) {
+  markPaid(id, paid);
+  showModal();
+}
+
+function saveEdit(id) {
+  const r = getRoomById(id);
+  r.name = document.getElementById('editName').value.trim() || r.name;
+  r.mobile = document.getElementById('editMobile').value.trim();
+  r.rent = parseInt(document.getElementById('editRent').value) || r.rent;
+  r.water = parseInt(document.getElementById('editWater').value) || r.water;
+  r.extra = parseInt(document.getElementById('editExtra').value) || 0;
+  r.extraLabel = document.getElementById('editExtraLabel').value.trim();
+  // Update current payment amount
+  const p = getPayment(id);
+  p.amount = roomTotal(r);
+  state.editMode = false;
+  saveState();
+  showToast('✅ Room updated successfully');
+  showModal();
+  renderTab(state.activeTab);
+}
+
+// ────────────────────────────────────────────
+// TOAST
+// ────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ────────────────────────────────────────────
+// INIT
+// ────────────────────────────────────────────
+loadState();
+</script>
+</body>
+</html>
